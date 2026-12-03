@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitud de Sillas de Ruedas - Aerolíneas</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            overflow-x: hidden;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .form-box {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 24px;
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
+                        0 0 100px rgba(59, 130, 246, 0.1);
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 12px 16px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .user-info span {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .user-info .airline-badge {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .form-section {
+            margin-bottom: 25px;
+        }
+
+        .form-section label {
+            display: block;
+            color: #cbd5e1;
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-section input,
+        .form-section select {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-section input:focus,
+        .form-section select:focus {
+            border-color: #3b82f6;
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .form-section input::placeholder {
+            color: #64748b;
+        }
+
+        .form-section input[type="date"] {
+            color-scheme: dark;
+            cursor: pointer;
+        }
+
+        .form-section input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.6) sepia(1) saturate(5) hue-rotate(190deg);
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s ease;
+        }
+
+        .form-section input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+
+        select option {
+            background: #1e293b;
+            color: #fff;
+        }
+
+        .direction-toggle {
+            display: flex;
+            gap: 0;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .direction-toggle input[type="radio"] {
+            display: none;
+        }
+
+        .direction-toggle label {
+            flex: 1;
+            padding: 14px 18px;
+            text-align: center;
+            cursor: pointer;
+            color: #64748b;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin-bottom: 0;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .direction-toggle label:first-of-type {
+            border-right: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .direction-toggle input[type="radio"]:checked + label {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            color: #fff;
+        }
+
+        .passengers-container {
+            display: none;
+            margin-top: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .passengers-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .passenger-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .passenger-card h3 {
+            color: #fff;
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .passenger-number {
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .passenger-input-wrapper {
+            position: relative;
+        }
+
+        .passenger-input-wrapper input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .passenger-input-wrapper input:focus {
+            border-color: #3b82f6;
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .passenger-input-wrapper input::placeholder {
+            color: #64748b;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .completion-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .completion-screen.active {
+            display: block;
+        }
+
+        .completion-icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+            animation: bounce 1s ease;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        .completion-title {
+            color: #fff;
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .completion-subtitle {
+            color: #94a3b8;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .summary-title {
+            color: #fff;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(59, 130, 246, 0.1);
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .summary-value {
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .direction-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .direction-badge.llegando {
+            background: rgba(34, 197, 94, 0.2);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .direction-badge.saliendo {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fde68a;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .request-id {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .request-id-label {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .request-id-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #3b82f6;
+            letter-spacing: 2px;
+        }
+
+        .passengers-list {
+            margin-top: 15px;
+        }
+
+        .passenger-item {
+            background: rgba(30, 41, 59, 0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .passenger-item .number {
+            background: rgba(59, 130, 246, 0.3);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #3b82f6;
+            flex-shrink: 0;
+        }
+
+        .passenger-item .name {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn-secondary {
+            padding: 14px 24px;
+            background: rgba(71, 85, 105, 0.3);
+            color: #cbd5e1;
+            border: 1px solid rgba(71, 85, 105, 0.5);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(71, 85, 105, 0.5);
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert.error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert.success {
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="container">
+        <div class="form-box">
+            <!-- Header -->
+            <div class="header">
+                <h1>♿ Solicitud de Sillas de Ruedas</h1>
+                <p>Sistema de Asistencia a Pasajeros</p>
+            </div>
+
+            <!-- User Info -->
+            <div class="user-info">
+                <div>
+                    <span id="userDisplay">👤 Cargando...</span>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <span class="airline-badge" id="airlineDisplay">...</span>
+                    <button class="logout-btn" onclick="logout()">🚪 Salir</button>
+                </div>
+            </div>
+
+            <!-- Alert -->
+            <div class="alert" id="alert"></div>
+
+            <!-- Request Form -->
+            <div id="requestForm">
+
+                <!-- Llegando / Saliendo -->
+                <div class="form-section">
+                    <label>🛬 / 🛫 Tipo de Vuelo</label>
+                    <div class="direction-toggle">
+                        <input type="radio" name="flightDirection" id="dirLlegando" value="Llegando">
+                        <label for="dirLlegando">🛬 Llegando</label>
+                        <input type="radio" name="flightDirection" id="dirSaliendo" value="Saliendo">
+                        <label for="dirSaliendo">🛫 Saliendo</label>
+                    </div>
+                </div>
+
+                <!-- Fecha del Vuelo -->
+                <div class="form-section">
+                    <label for="flightDate">📅 Fecha del Vuelo</label>
+                    <input type="date" id="flightDate">
+                </div>
+
+                <!-- Horario del Vuelo -->
+                <div class="form-section">
+                    <label>🕐 Horario del Vuelo</label>
+                    <div class="direction-toggle">
+                        <input type="radio" name="flightSchedule" id="schedAM" value="AM">
+                        <label for="schedAM">🌅 AM</label>
+                        <input type="radio" name="flightSchedule" id="schedPM" value="PM">
+                        <label for="schedPM">🌆 PM</label>
+                    </div>
+                </div>
+
+                <!-- Número de Vuelo -->
+                <div class="form-section">
+                    <label for="flightNumber">✈️ Número de Vuelo</label>
+                    <input type="text" 
+                           id="flightNumber" 
+                           placeholder="Ej: 1234"
+                           oninput="this.value = this.value.toUpperCase()">
+                </div>
+
+                <!-- Cantidad de Sillas -->
+                <div class="form-section">
+                    <label for="wheelchairCount">♿ Cantidad de Sillas de Ruedas</label>
+                    <select id="wheelchairCount" onchange="handleWheelchairCountChange(this.value)">
+                        <option value="">-- Seleccione --</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                        <option value="9">9</option>
+                        <option value="10">10</option>
+                        <option value="11">11</option>
+                        <option value="12">12</option>
+                        <option value="13">13</option>
+                        <option value="14">14</option>
+                        <option value="15">15</option>
+                        <option value="16">16</option>
+                        <option value="17">17</option>
+                        <option value="18">18</option>
+                        <option value="19">19</option>
+                        <option value="20">20</option>
+                        <option value="21">21</option>
+                        <option value="22">22</option>
+                        <option value="23">23</option>
+                        <option value="24">24</option>
+                        <option value="25">25</option>
+                        <option value="26">26</option>
+                        <option value="27">27</option>
+                        <option value="28">28</option>
+                        <option value="29">29</option>
+                        <option value="30">30</option>
+                        <option value="31">31</option>
+                        <option value="32">32</option>
+                        <option value="33">33</option>
+                        <option value="34">34</option>
+                        <option value="35">35</option>
+                        <option value="36">36</option>
+                        <option value="37">37</option>
+                        <option value="38">38</option>
+                        <option value="39">39</option>
+                        <option value="40">40</option>
+                        <option value="41">41</option>
+                        <option value="42">42</option>
+                        <option value="43">43</option>
+                        <option value="44">44</option>
+                        <option value="45">45</option>
+                        <option value="46">46</option>
+                        <option value="47">47</option>
+                        <option value="48">48</option>
+                        <option value="49">49</option>
+                        <option value="50">50</option>
+                        <option value="51">51</option>
+                        <option value="52">52</option>
+                        <option value="53">53</option>
+                        <option value="54">54</option>
+                        <option value="55">55</option>
+                        <option value="56">56</option>
+                        <option value="57">57</option>
+                        <option value="58">58</option>
+                        <option value="59">59</option>
+                        <option value="60">60</option>
+                        <option value="61">61</option>
+                        <option value="62">62</option>
+                        <option value="63">63</option>
+                        <option value="64">64</option>
+                        <option value="65">65</option>
+                        <option value="66">66</option>
+                        <option value="67">67</option>
+                        <option value="68">68</option>
+                        <option value="69">69</option>
+                        <option value="70">70</option>
+                        <option value="71">71</option>
+                        <option value="72">72</option>
+                        <option value="73">73</option>
+                        <option value="74">74</option>
+                        <option value="75">75</option>
+                        <option value="76">76</option>
+                        <option value="77">77</option>
+                        <option value="78">78</option>
+                        <option value="79">79</option>
+                        <option value="80">80</option>
+                        <option value="81">81</option>
+                        <option value="82">82</option>
+                        <option value="83">83</option>
+                        <option value="84">84</option>
+                        <option value="85">85</option>
+                        <option value="86">86</option>
+                        <option value="87">87</option>
+                        <option value="88">88</option>
+                        <option value="89">89</option>
+                        <option value="90">90</option>
+                        <option value="91">91</option>
+                        <option value="92">92</option>
+                        <option value="93">93</option>
+                        <option value="94">94</option>
+                        <option value="95">95</option>
+                        <option value="96">96</option>
+                        <option value="97">97</option>
+                        <option value="98">98</option>
+                        <option value="99">99</option>
+                    </select>
+                </div>
+
+                <!-- Passengers Container -->
+                <div class="passengers-container" id="passengersContainer">
+                    <h3 style="color: #fff; margin-bottom: 8px;">👥 Información de Pasajeros <span style="color: #64748b; font-size: 14px; font-weight: 400;">(Opcional)</span></h3>
+                    <p style="color: #94a3b8; font-size: 13px; margin-bottom: 15px;">
+                        Puede ingresar el nombre o código de reserva de cada pasajero
+                    </p>
+                    <div id="passengersList"></div>
+                </div>
+
+                <button class="btn-primary" onclick="submitRequest()" id="submitBtn">
+                    Enviar Solicitud
+                </button>
+            </div>
+
+            <!-- Completion Screen -->
+            <div class="completion-screen" id="completionScreen">
+                <div class="completion-icon">✅</div>
+                <h2 class="completion-title">¡Solicitud Registrada!</h2>
+                <p class="completion-subtitle">Su solicitud ha sido procesada exitosamente</p>
+
+                <div class="request-id">
+                    <div class="request-id-label">ID de Solicitud</div>
+                    <div class="request-id-value" id="requestIdDisplay">#LOADING...</div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-title">📋 Resumen de la Solicitud</div>
+                    <div class="summary-item">
+                        <span class="summary-label">Aerolínea:</span>
+                        <span class="summary-value" id="summaryAirline"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Usuario:</span>
+                        <span class="summary-value" id="summaryUser"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Tipo de Vuelo:</span>
+                        <span class="summary-value" id="summaryDirection"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Fecha del Vuelo:</span>
+                        <span class="summary-value" id="summaryFlightDate"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Horario:</span>
+                        <span class="summary-value" id="summarySchedule"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Vuelo:</span>
+                        <span class="summary-value" id="summaryFlight"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Sillas Solicitadas:</span>
+                        <span class="summary-value" id="summaryWheelchairs"></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Fecha y Hora de Solicitud:</span>
+                        <span class="summary-value" id="summaryDateTime"></span>
+                    </div>
+                </div>
+
+                <div class="summary-card" id="passengersCard" style="display: none;">
+                    <div class="summary-title">👥 Pasajeros Registrados</div>
+                    <div class="passengers-list" id="summaryPassengersList"></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn-primary" onclick="newRequest()">
+                        ➕ Nueva Solicitud
+                    </button>
+                    <button class="btn-secondary" onclick="logout()">
+                        🚪 Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN
+        // ============================================
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw0PooGv7s5cffkVI2fn5k_763Wjs5kvAV0uRIv_94Bjsws2e7dxn9dFKFZVski9Q8A/exec';
+
+        const AIRLINE_NAMES = {
+            'B6': 'JetBlue',
+            'AA': 'American Airlines',
+            'AS': 'Alaska Airlines',
+            'E9': 'Iberojet',
+            'AV': 'Avianca'
+        };
+
+        let userData = null;
+        let currentRequestId = '';
+
+        // ============================================
+        // VERIFICAR AUTENTICACIÓN
+        // ============================================
+        window.addEventListener('load', () => {
+            const userDataString = sessionStorage.getItem('user');
+            
+            if (!userDataString) {
+                alert('Por favor inicie sesión primero.');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            try {
+                userData = JSON.parse(userDataString);
+                
+                const validRoles = ['B6', 'AA', 'AS', 'E9', 'AV', 'Admin'];
+                if (!validRoles.includes(userData.role)) {
+                    alert('Acceso denegado. Esta sección es solo para aerolíneas.');
+                    window.location.href = 'index.html';
+                    return;
+                }
+
+                document.getElementById('userDisplay').textContent = `👤 ${userData.username}`;
+                document.getElementById('airlineDisplay').textContent = AIRLINE_NAMES[userData.role] || userData.role;
+
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('flightDate').value = today;
+                
+                console.log('✅ Usuario autenticado:', userData);
+            } catch (error) {
+                console.error('❌ Error al parsear datos:', error);
+                alert('Sesión inválida. Por favor inicie sesión nuevamente.');
+                window.location.href = 'index.html';
+            }
+        });
+
+        // ============================================
+        // THREE.JS BACKGROUND
+        // ============================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 3000;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 100;
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.08,
+            color: 0x3b82f6,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        camera.position.z = 30;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particlesMesh.rotation.y += 0.001;
+            particlesMesh.rotation.x += 0.0005;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ============================================
+        // MANEJO DE FORMULARIO
+        // ============================================
+        function handleWheelchairCountChange(count) {
+            const passContainer = document.getElementById('passengersContainer');
+            const passengersList = document.getElementById('passengersList');
+            
+            if (!count || count === '') {
+                passContainer.classList.remove('active');
+                passengersList.innerHTML = '';
+                return;
+            }
+
+            passContainer.classList.add('active');
+            passengersList.innerHTML = '';
+
+            for (let i = 1; i <= parseInt(count); i++) {
+                const card = document.createElement('div');
+                card.className = 'passenger-card';
+                card.innerHTML = `
+                    <h3>
+                        <span class="passenger-number">${i}</span>
+                        Pasajero ${i}
+                    </h3>
+                    <div class="passenger-input-wrapper">
+                        <input type="text" 
+                               id="passenger${i}" 
+                               placeholder="Nombre o código de reserva (opcional)">
+                    </div>
+                `;
+                passengersList.appendChild(card);
+            }
+        }
+
+        // ============================================
+        // FORMATEAR FECHA PARA MOSTRAR
+        // ============================================
+        function formatFlightDate(dateStr) {
+            if (!dateStr) return 'No especificada';
+            const [year, month, day] = dateStr.split('-');
+            const date = new Date(year, month - 1, day);
+            return date.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        // ============================================
+        // ENVIAR SOLICITUD
+        // ============================================
+        function submitRequest() {
+            // ── Todas las variables al inicio ──
+            const flightNumber    = document.getElementById('flightNumber').value.trim();
+            const wheelchairCount = document.getElementById('wheelchairCount').value;
+            const flightDate      = document.getElementById('flightDate').value;
+            const directionEl     = document.querySelector('input[name="flightDirection"]:checked');
+            const scheduleEl      = document.querySelector('input[name="flightSchedule"]:checked');
+
+            // ── Validaciones ──
+            if (!directionEl) {
+                showAlert('Por favor seleccione si el vuelo es Llegando o Saliendo', 'error');
+                return;
+            }
+
+            if (!scheduleEl) {
+                showAlert('Por favor seleccione el horario del vuelo (AM/PM)', 'error');
+                return;
+            }
+
+            if (!flightDate) {
+                showAlert('Por favor seleccione la fecha del vuelo', 'error');
+                return;
+            }
+
+            if (!flightNumber) {
+                showAlert('Por favor ingrese el número de vuelo', 'error');
+                return;
+            }
+
+            if (!wheelchairCount) {
+                showAlert('Por favor seleccione la cantidad de sillas', 'error');
+                return;
+            }
+
+            // ── Recopilar pasajeros ──
+            const passengers = [];
+            for (let i = 1; i <= parseInt(wheelchairCount); i++) {
+                const passengerInput = document.getElementById(`passenger${i}`);
+                if (passengerInput) {
+                    const val = passengerInput.value.trim();
+                    if (val) passengers.push(val);
+                }
+            }
+
+            currentRequestId = generateRequestId();
+
+            const requestData = {
+                action:         'saveWheelchairRequest',
+                requestId:      currentRequestId,
+                airline:        userData.role,
+                airlineName:    AIRLINE_NAMES[userData.role] || userData.role,
+                username:       userData.username,
+                email:          userData.username,
+                flightDirection: directionEl.value,
+                flightSchedule:  scheduleEl.value,
+                flightDate:      flightDate,
+                flightNumber:    flightNumber,
+                wheelchairCount: parseInt(wheelchairCount),
+                passengers:      passengers,
+                timestamp:       new Date().toISOString()
+            };
+
+            console.log('📤 Enviando solicitud:', requestData);
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="loading-spinner"></span>Enviando...';
+
+            sendToGoogleSheets(requestData);
+        }
+
+        // ============================================
+        // ENVIAR A GOOGLE SHEETS
+        // ============================================
+        function sendToGoogleSheets(data) {
+            const formData = new FormData();
+            formData.append('payload', JSON.stringify(data));
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                body: formData
+            })
+            .then(() => {
+                console.log('✅ Solicitud enviada');
+                showCompletionScreen(data);
+            })
+            .catch(error => {
+                console.error('❌ Error:', error);
+                showAlert('Error al enviar la solicitud. Por favor intente nuevamente.', 'error');
+                const submitBtn = document.getElementById('submitBtn');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Enviar Solicitud';
+            });
+        }
+
+        // ============================================
+        // MOSTRAR PANTALLA DE COMPLETADO
+        // ============================================
+        function showCompletionScreen(data) {
+            document.getElementById('requestForm').style.display = 'none';
+            
+            const completionScreen = document.getElementById('completionScreen');
+            completionScreen.classList.add('active');
+
+            document.getElementById('requestIdDisplay').textContent  = data.requestId;
+            document.getElementById('summaryAirline').textContent     = data.airlineName;
+            document.getElementById('summaryUser').textContent        = data.username;
+            document.getElementById('summaryFlight').textContent      = data.flightNumber;
+            document.getElementById('summaryWheelchairs').textContent = data.wheelchairCount;
+            document.getElementById('summaryFlightDate').textContent  = formatFlightDate(data.flightDate);
+            document.getElementById('summarySchedule').textContent    = data.flightSchedule === 'AM' ? '🌅 AM' : '🌆 PM';
+
+            // Dirección con badge
+            const directionEl = document.getElementById('summaryDirection');
+            const isLlegando  = data.flightDirection === 'Llegando';
+            directionEl.innerHTML = `<span class="direction-badge ${isLlegando ? 'llegando' : 'saliendo'}">${isLlegando ? '🛬' : '🛫'} ${data.flightDirection}</span>`;
+
+            const now = new Date();
+            document.getElementById('summaryDateTime').textContent = now.toLocaleString('es-ES', {
+                year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+
+            if (data.passengers && data.passengers.length > 0) {
+                document.getElementById('passengersCard').style.display = 'block';
+                const passengersList = document.getElementById('summaryPassengersList');
+                passengersList.innerHTML = '';
+                
+                data.passengers.forEach((name, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'passenger-item';
+                    item.innerHTML = `
+                        <span class="number">${index + 1}</span>
+                        <span class="name">${name}</span>
+                    `;
+                    passengersList.appendChild(item);
+                });
+            }
+
+            console.log('✅ Solicitud completada:', data.requestId);
+        }
+
+        // ============================================
+        // GENERAR ID ÚNICO
+        // ============================================
+        function generateRequestId() {
+            const date    = new Date();
+            const year    = date.getFullYear().toString().slice(-2);
+            const month   = String(date.getMonth() + 1).padStart(2, '0');
+            const day     = String(date.getDate()).padStart(2, '0');
+            const hours   = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            const random  = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+            return `WC-${year}${month}${day}-${hours}${minutes}${seconds}-${random}`;
+        }
+
+        // ============================================
+        // NUEVA SOLICITUD
+        // ============================================
+        function newRequest() {
+            document.getElementById('flightNumber').value = '';
+            document.getElementById('wheelchairCount').value = '';
+            document.getElementById('passengersContainer').classList.remove('active');
+            document.getElementById('passengersList').innerHTML = '';
+            document.querySelectorAll('input[name="flightDirection"]').forEach(r => r.checked = false);
+            document.querySelectorAll('input[name="flightSchedule"]').forEach(r => r.checked = false);
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('flightDate').value = today;
+            
+            document.getElementById('completionScreen').classList.remove('active');
+            document.getElementById('requestForm').style.display = 'block';
+            
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Enviar Solicitud';
+        }
+
+        // ============================================
+        // CERRAR SESIÓN
+        // ============================================
+        function logout() {
+            if (confirm('¿Está seguro de que desea cerrar sesión?')) {
+                sessionStorage.removeItem('user');
+                window.location.href = 'index.html';
+            }
+        }
+
+        // ============================================
+        // MOSTRAR ALERTA
+        // ============================================
+        function showAlert(message, type) {
+            const alertEl = document.getElementById('alert');
+            alertEl.textContent = message;
+            alertEl.className = `alert ${type} show`;
+            setTimeout(() => alertEl.classList.remove('show'), 5000);
+        }
+
+        console.log('♿ Sistema de solicitud de sillas de ruedas cargado');
+    </script>
+</body>
+</html>
